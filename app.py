@@ -1,8 +1,6 @@
 """Dashboard Dash — Support client (groupe 3).
 
 Lancement : python app.py  ->  http://127.0.0.1:8050
-Prérequis : calculs.py dans le même dossier, et le CSV au chemin CHEMIN_CSV
-(data/groupes/groupe_03_support_client.csv), ou adaptez CHEMIN_CSV dans calculs.py.
 """
 
 import plotly.express as px
@@ -23,9 +21,8 @@ from calculs import (
     tickets_par_jour,
 )
 
-# ----------------------------------------------------------------------
 # Données : chargées UNE SEULE FOIS, hors de tout callback
-# ----------------------------------------------------------------------
+
 df = charger_donnees()
 
 DATE_MIN = df["date_ouverture"].min().date()
@@ -33,19 +30,16 @@ DATE_MAX = df["date_ouverture"].max().date()
 OPT_CANAL = sorted(df["canal"].dropna().unique())
 OPT_CATEGORIE = sorted(df["categorie"].dropna().unique())
 OPT_AGENT = sorted(df["agent"].dropna().unique())
-OPT_PRIORITE = list(sla_par_priorite(df)["priorite"])  # déjà dans l'ordre voulu
+OPT_PRIORITE = list(sla_par_priorite(df)["priorite"])  
 
-# À REMPLIR à la fin, avec vos chiffres (2 à 3 phrases) : elle s'affiche en bas de page
-# et doit aussi figurer dans le README.md du groupe.
+
 CONCLUSION = (
     "À rédiger : répondez à la question « Les tickets critiques sont-ils réellement "
     "traités en priorité, et au prix de quels autres tickets ? » en citant les chiffres "
     "du tableau de synthèse par priorité."
 )
 
-# ----------------------------------------------------------------------
-# Mise en page
-# ----------------------------------------------------------------------
+
 STYLE_CARTE = {
     "flex": "1", "minWidth": "180px", "padding": "14px", "textAlign": "center",
     "border": "1px solid #ddd", "borderRadius": "8px", "background": "#fafafa",

@@ -1,22 +1,13 @@
-"""Fonctions de calcul pour le dashboard support client (groupe 3).
-
-Toutes les fonctions sont "pures" : elles lisent un DataFrame, calculent et
-retournent un résultat, sans rien modifier à l'extérieur. Elles peuvent donc
-être appelées telles quelles depuis les callbacks Dash.
-"""
-
 import pandas as pd
 
 CHEMIN_CSV = "groupe_03_support_client.csv"
 
-# Ordre d'affichage des priorités (à vérifier avec df["priorite"].value_counts()).
-# Les valeurs absentes de cette liste sont ajoutées à la fin automatiquement.
+# Ordre d'affichage des priorités 
 ORDRE_PRIORITE = ["Critique", "Haute", "Moyenne", "Basse"]
 
 
-# ----------------------------------------------------------------------
+
 # Chargement (à appeler UNE SEULE FOIS, au démarrage, hors callback)
-# ----------------------------------------------------------------------
 def charger_donnees(chemin=CHEMIN_CSV):
     """Charge le CSV et ajoute la colonne `sla_respecte`.
 
@@ -30,9 +21,8 @@ def charger_donnees(chemin=CHEMIN_CSV):
     return df
 
 
-# ----------------------------------------------------------------------
+
 # Filtrage
-# ----------------------------------------------------------------------
 def _en_liste(valeur):
     """None -> None ; 'a' -> ['a'] ; liste -> liste (vide -> None = pas de filtre)."""
     if valeur is None:
@@ -55,6 +45,9 @@ def filtrer(df, debut=None, fin=None, canaux=None, categories=None,
     if fin is not None:
         d = d[d["date_ouverture"] < pd.to_datetime(fin) + pd.Timedelta(days=1)]
 
+
+    ## La on filtre sur les canaux, les categories, les priorités et les agents
+    ## Et on retourne le data frame correspondant
     for colonne, valeurs in [("canal", canaux), ("categorie", categories),
                              ("priorite", priorites), ("agent", agents)]:
         valeurs = _en_liste(valeurs)
@@ -63,11 +56,10 @@ def filtrer(df, debut=None, fin=None, canaux=None, categories=None,
     return d
 
 
-# ----------------------------------------------------------------------
+
 # KPI
-# ----------------------------------------------------------------------
 def nb_tickets(d):
-    """Nombre de tickets ouverts sur la période filtrée."""
+    """Retourne le nombre de tickets ouverts sur la période filtrée."""
     return int(len(d))
 
 
@@ -78,9 +70,14 @@ def nb_tickets_non_resolus(d):
 
 def taux_sla(d):
     """Part des tickets (résolus) traités dans le SLA, en %. None si aucun ticket."""
+    
+## serie est la colonne sla_respecte du dataframe filtré sans les NaN. elle ne contient que des 0 et 1
+## 1 signfie que le ticket est résolu dans les temps et 0 non
     serie = d["sla_respecte"].dropna()
     if serie.empty:
         return None
+
+## comme la serie contient des 0 et 1, la moyenne des tickets qui respectele sla est la prportion des 1
     return float(serie.mean() * 100)
 
 
@@ -100,25 +97,33 @@ def premiere_reponse_moyenne(d):
     return float(serie.mean())
 
 
-# ----------------------------------------------------------------------
 # Données pour les graphiques
-# ----------------------------------------------------------------------
 def tickets_par_jour(d):
     """Graphique 1 : nombre de tickets ouverts par jour (jours sans ticket = 0)."""
     if d.empty:
         return pd.DataFrame({"date": [], "tickets": []})
     serie = d.set_index("date_ouverture").resample("D").size()
+    ## resample regroupe les tickets par jour calendaire. Les jours sans tickets sont inclus avec un compte de 0
+    ## Un simple groupby les ignorerait
+    ## size compte le nombre de ligne dans chaque groupe journalier
     return serie.rename("tickets").rename_axis("date").reset_index()
 
 
 def _trier_priorites(valeurs):
     connues = [p for p in ORDRE_PRIORITE if p in valeurs]
     inconnues = sorted(set(valeurs) - set(ORDRE_PRIORITE))
+
+    ## on trie selon les priorités. Les priorités presentes sont en début de liste, celle absentes sont en fin
     return connues + inconnues
 
 
 def sla_par_priorite(d):
     """Graphique 2 : taux de respect du SLA (%) par priorité, calculé ligne par ligne."""
+    
+    ## On supprime les lignes où sla_respecte est manquant(NaN)
+    ## Ensuite on regroupa par priorité et on calcule la moyenne
+    ## sla etant une colonne booléenne, la myenne donne la proportion 
+    ## On reindex selon l'ordre de priorité
     r = (d.dropna(subset=["sla_respecte"])
            .groupby("priorite")["sla_respecte"].mean().mul(100))
     r = r.reindex(_trier_priorites(r.index)).rename("taux_sla_pct")
@@ -136,9 +141,9 @@ def temps_resolution(d):
     return d["temps_resolution_h"].dropna()
 
 
-# ----------------------------------------------------------------------
+
 # Aide à la conclusion (question d'analyse)
-# ----------------------------------------------------------------------
+
 def stats_par_priorite(d):
     """Tableau de synthèse par priorité pour répondre à la question d'analyse :
     "Les tickets critiques sont-ils traités en priorité, et au prix de quels autres ?"
@@ -155,9 +160,9 @@ def stats_par_priorite(d):
     return t.reindex(_trier_priorites(t.index)).round(2)
 
 
-# ----------------------------------------------------------------------
+
 # Test rapide : python calculs.py
-# ----------------------------------------------------------------------
+
 if __name__ == "__main__":
     donnees = charger_donnees()
     print(donnees.info())
