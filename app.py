@@ -3,6 +3,10 @@
 Lancement : python app.py  ->  http://127.0.0.1:8050
 """
 
+
+## ploty.express cree les graphiques
+## Dash cree l'application
+
 import plotly.express as px
 from dash import Dash, Input, Output, callback, dash_table, dcc, html
 
@@ -25,6 +29,11 @@ from calculs import (
 
 df = charger_donnees()
 
+
+## DATE_MIN et DATE_MAX represente la premiere et derniere date du jeu de données
+## OPT_CANAL, OPT_CATEGORIE, OPT_AGENT : les valeurs distinctes de chaque colonne (unique()), sans NaN (dropna()) et triées (sorted). 
+# Ce sont les choix proposés dans les dropdowns.
+## Pour OPT_PRIORITE on utilise sla_par_priorite pour avoir les priorités dans le bon ordre
 DATE_MIN = df["date_ouverture"].min().date()
 DATE_MAX = df["date_ouverture"].max().date()
 OPT_CANAL = sorted(df["canal"].dropna().unique())
@@ -34,18 +43,25 @@ OPT_PRIORITE = list(sla_par_priorite(df)["priorite"])
 
 
 CONCLUSION = (
-    "À rédiger : répondez à la question « Les tickets critiques sont-ils réellement "
-    "traités en priorité, et au prix de quels autres tickets ? » en citant les chiffres "
-    "du tableau de synthèse par priorité."
+    "Les tickets critiques sont traités en priorité sur la résolution : délai médian de "
+    "2,29 h contre 4,65 h pour la priorité Haute, 14,28 h pour Normale et 27,76 h pour Basse, "
+    "alors que la première réponse reste identique pour tous (environ 19 min). "
+    "Ce traitement rapide se fait surtout au détriment des tickets de priorité Haute, qui ont "
+    "le SLA le plus bas (76,2 % contre 77,7 % pour les critiques) et la satisfaction la plus "
+    "faible (3,30). Les critiques sont par ailleurs plus souvent réouverts (0,29 contre "
+    "0,23 à 0,24), ce qui suggère qu'une résolution rapide ne garantit pas toujours une "
+    "résolution définitive."
 )
 
 
+
+## STYLE_CARTE est un dictionnaire de bordures CSS
 STYLE_CARTE = {
     "flex": "1", "minWidth": "180px", "padding": "14px", "textAlign": "center",
     "border": "1px solid #ddd", "borderRadius": "8px", "background": "#fafafa",
 }
 
-
+## Carte kpi construit une carte avec un titre et une valeur affichée
 def carte_kpi(id_valeur, titre):
     return html.Div([
         html.Div(titre, style={"fontSize": "13px", "color": "#555"}),
@@ -53,6 +69,8 @@ def carte_kpi(id_valeur, titre):
     ], style=STYLE_CARTE)
 
 
+## filtre mets un libelle au dessus d'un composant
+## Ces fonctions évitent de repeter le même bloc html 4 ou 5 fois
 def filtre(libelle, composant):
     return html.Div([html.Label(libelle, style={"fontWeight": "bold"}), composant],
                     style={"flex": "1", "minWidth": "200px"})
@@ -61,10 +79,16 @@ def filtre(libelle, composant):
 app = Dash(__name__)
 app.title = "Support client — Groupe 3"
 
+## app.layout décrit tout ce qui s'afffiche de haut en bas
+## les sections du layout sont le titre, les filtres, les kpi, les graphiques, la synthèse par priorité, le détail des tickets
+ 
 app.layout = html.Div([
     html.H1("Tableau de bord — Support client"),
 
     # Filtres
+    ## dcc.Graph affiche un graphique plotly
+    ## dcc.DatePickerRange permet de choisir une période entre le debut et la fin
+    ## dcc.Dropdown affiche une liste déroulante et garde les choix de l'utilisateur en mémoire
     html.Div([
         filtre("Période", dcc.DatePickerRange(
             id="f-periode", min_date_allowed=DATE_MIN, max_date_allowed=DATE_MAX,
@@ -117,13 +141,15 @@ app.layout = html.Div([
           "fontFamily": "sans-serif"})
 
 
-# ----------------------------------------------------------------------
+
 # Callback unique : lit les filtres, calcule, retourne (aucune globale modifiée)
-# ----------------------------------------------------------------------
+
+## fmt formate un nombre pour l'affichage. si la valeur est none elle renvoie --, sinon le nombre avec decimale
 def fmt(valeur, decimales=1, suffixe=""):
     return "—" if valeur is None else f"{valeur:.{decimales}f}{suffixe}"
 
-
+## On a 6 input et dash appelle mettre_a_jour a chaque fois qu'un des 6 filtres change
+## Chaque commosant est désigné par son id et une propriété
 @callback(
     Output("kpi-tickets", "children"),
     Output("kpi-sla", "children"),
@@ -177,6 +203,8 @@ def mettre_a_jour(debut, fin, canaux, categories, priorites, agents):
     col_synthese = [{"name": c, "id": c} for c in synthese.columns]
 
     # Tableau détaillé (dates et booléens convertis pour l'affichage)
+    ## On retire sla_respecte
+    ## On convertit les dates en texte et les booléens en chaine car DatatTable ne sait pas afficher ces types
     detail = d.drop(columns=["sla_respecte"]).copy()
     detail["date_ouverture"] = detail["date_ouverture"].dt.strftime("%Y-%m-%d %H:%M")
     detail["resolu"] = detail["resolu"].astype(str)
