@@ -60,7 +60,13 @@ STYLE_CARTE = {
     "flex": "1", "minWidth": "180px", "padding": "14px", "textAlign": "center",
     "border": "1px solid #ddd", "borderRadius": "8px", "background": "#fafafa",
 }
+STYLE_CONCLUSION = {
+    "padding": "16px", "border": "1px solid #ddd", "borderRadius": "8px",
+    "background": "#fafafa", "lineHeight": "1.6", "textAlign": "justify",
+}
 
+html.H3("Conclusion"),
+html.P(CONCLUSION, id="conclusion", style=STYLE_CONCLUSION)
 ## Carte kpi construit une carte avec un titre et une valeur affichée
 def carte_kpi(id_valeur, titre):
     return html.Div([
@@ -138,8 +144,7 @@ app.layout = html.Div([
     html.H3("Conclusion"),
     html.P(CONCLUSION, id="conclusion"),
 ], style={"maxWidth": "1300px", "margin": "0 auto", "padding": "16px",
-          "fontFamily": "sans-serif"})
-
+          "paddingBottom": "100px", "fontFamily": "sans-serif"})
 
 
 # Callback unique : lit les filtres, calcule, retourne (aucune globale modifiée)
